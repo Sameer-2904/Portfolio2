@@ -138,7 +138,7 @@ function splat(x,y,dx,dy,col){const a=cw/ch,r=a>1?.006*a:.006;
 let lx=null,ly=0,hue=Math.random();
 function move(px,py){const x=px/innerWidth,y=1-py/innerHeight;
  if(lx!==null){const dx=x-lx,dy=y-ly;if(dx||dy){hue=(hue+.004)%1;splat(x,y,dx,dy,hsv(hue))}}lx=x;ly=y}
-addEventListener('pointermove',e=>{demo=false;move(e.clientX,e.clientY)});
+addEventListener('pointermove',e=>{if(demo&&ds<1)return;demo=false;move(e.clientX,e.clientY)});
 addEventListener('pointerleave',()=>lx=null);
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),tri=v=>{v=(v%2+2)%2;return v<1?v:2-v};
 const DL=[];function dm(i,nx,ny){const x=nx,y=1-ny,p=DL[i];if(p){const dx=x-p[0],dy=y-p[1];if(dx||dy){hue=(hue+.003)%1;splat(x,y,dx*.85,dy*.85,hsv((hue+i*.17)%1))}}DL[i]=[x,y]}
