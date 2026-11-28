@@ -152,9 +152,9 @@ const PATS=[
 /* bouncing comets */()=>{const n=2,v=[];for(let i=0;i<n;i++)v.push([R(0,2),R(0,2),R(.25,.5),R(.2,.45)]);return s=>{v.forEach((o,i)=>dm(i,.05+.9*tri(o[0]+s*o[2]),.05+.9*tri(o[1]+s*o[3])))}}
 ];
 const PAT=PATS[RI(0,PATS.length-1)](),DUR=3.5;
-let demo=true,t0=performance.now(),last=t0;
-function frame(now){const dt=Math.min((now-last)/1000,.0167)*.6;last=now;
- if(demo){const s=(now-t0)/1000;if(s>DUR)demo=false;else PAT(s)}
+let demo=true,t0=performance.now(),last=t0,ds=0;
+function frame(now){const last0=last,dt=Math.min((now-last)/1000,.0167)*.6;last=now;
+ if(demo){ds+=Math.min((now-last0)/1000,.034);if(ds>DUR)demo=false;else PAT(ds)}
  run('curl',{uV:vel.r,t:vt},cur);
  run('vort',{uV:vel.r,uC:cur,t:vt,curl:4,dt},vel.w);vel.swap();
  run('div',{uV:vel.r,t:vt},dv);
