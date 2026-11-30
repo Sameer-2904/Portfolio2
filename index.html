@@ -200,16 +200,16 @@ measure();requestAnimationFrame(tick);
 let on=false,vis=false;
 const cv=document.getElementById('jc'),ctx=cv.getContext('2d');
 const off=document.createElement('canvas'),o=off.getContext('2d',{willReadFrequently:true});
-const CW=9,CH=12,CHARS='0123456789ABCDEFXYZ#%&*+=:';
+let CW=9,CH=12;const CHARS='0123456789ABCDEFXYZ#%&*+=:';
 let W,H,cols,rows,dpr,hs,U,jf=[];
 function mk(x,y,s,col,ph){return{x,y,s,col,ph,tilt:Math.sin(ph*2.3+1)*.55,T:2.8+(ph%3)*.5,vx:0,vy:0}}
 function resize(){
-  const oc=cols,oh=hs,ou=U;
+  const oc=cols,oh=hs,ou=U,sm=innerWidth<600;CW=sm?6:9;CH=sm?8:12;
   dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;
   cv.width=W*dpr;cv.height=H*dpr;
   cols=Math.ceil(W/CW);rows=Math.ceil(H/CH);off.width=cols;off.height=rows;
   hs=rows*CH/CW; // world height in cell-width units
-  const u=Math.min(cols,hs*1.4);
+  const u=Math.min(cols,hs*1.4)*(sm?1.15:1);
   if(jf.length){const kx=cols/oc,ky=hs/oh,ks=u/ou;jf.forEach(j=>{j.x*=kx;j.y*=ky;j.s*=ks})}else jf=[mk(cols*.18,hs*.35,u*.11,[120,220,200],0),mk(cols*.14,hs*.72,u*.13,[170,130,255],2),
       mk(cols*.82,hs*.3,u*.1,[120,220,200],4),mk(cols*.9,hs*.58,u*.08,[110,200,190],1),mk(cols*.58,hs*.95,u*.09,[120,220,200],3)];
   U=u;
@@ -219,8 +219,9 @@ function drawJelly(j,t){
   o.save();o.translate(j.x,j.y);o.rotate(j.ang);
   // tentacles
   o.lineCap='round';
-  for(let i=0;i<14;i++){
-    const ox=(i/13-.5)*r*2.1,y0=r*.03,len=r*(3.3+1*Math.sin(i*2.3+j.ph))*(1+.7*sp),sg=Math.sin(i*1.9+j.ph)>0?1:-1,cu=.8+.3*Math.sin(t*.8+i),e=Math.min(1,Math.abs(ox)/(r*1.1)),m=1+2.6*e*e;
+  const NT=r<10?9:14,q=Math.min(1,r/12);
+  for(let i=0;i<NT;i++){
+    const ox=(i/(NT-1)-.5)*r*2.1,y0=r*.03,len=r*(3.3+1*Math.sin(i*2.3+j.ph))*(1+.7*sp),sg=Math.sin(i*1.9+j.ph)>0?1:-1,cu=.8+.3*Math.sin(t*.8+i),e=Math.min(1,Math.abs(ox)/(r*1.1)),m=1+2.6*e*e;
     o.beginPath();
     for(let k=0;k<=14;k++){
       const f=k/14,x=ox*w*(1+.8*f*e)+(Math.sin(f*4.5+t*1.1+i*1.3)*r*.12*f+Math.sin(f*6-j.cph*6.283+i*.4)*r*.16*f*f-lx*.6*f*f+sg*cu*r*.7*f*f*f)*m+Math.sin(t*.9+i*1.7)*r*.5*f*f*e,y=y0+f*len-ly*.5*f*f-cu*r*.6*f*f*f*f;
@@ -228,7 +229,7 @@ function drawJelly(j,t){
     }
     const c=1-Math.min(1,Math.abs(ox)/(r*1.1)),al=.2+.65*c*c,k2=c*.55,gr=o.createLinearGradient(0,y0,0,y0+len);
     gr.addColorStop(0,`rgba(${R+(255-R)*k2|0},${G+(255-G)*k2|0},${B+(255-B)*k2|0},${al})`);gr.addColorStop(1,`rgba(${R},${G},${B},${al*.4})`);
-    o.strokeStyle=gr;o.lineWidth=.9+.8*c;o.stroke();
+    o.strokeStyle=gr;o.lineWidth=(.9+.8*c)*q;o.stroke();
   }
   // bell
   o.beginPath();o.ellipse(0,0,r*1.1*w,r*1.0*(1+.1*k),0,Math.PI,0);
