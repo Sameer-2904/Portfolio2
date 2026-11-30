@@ -209,13 +209,13 @@ function resize(){
   cv.width=W*dpr;cv.height=H*dpr;
   cols=Math.ceil(W/CW);rows=Math.ceil(H/CH);off.width=cols;off.height=rows;
   hs=rows*CH/CW; // world height in cell-width units
-  const u=Math.min(cols,hs*1.4)*(sm?1.15:1);
+  const u=Math.min(cols,hs*1.4)*(sm?1:.85);
   if(jf.length){const kx=cols/oc,ky=hs/oh,ks=u/ou;jf.forEach(j=>{j.x*=kx;j.y*=ky;j.s*=ks})}else jf=[mk(cols*.18,hs*.35,u*.11,[120,220,200],0),mk(cols*.14,hs*.72,u*.13,[170,130,255],2),
       mk(cols*.82,hs*.3,u*.1,[120,220,200],4),mk(cols*.9,hs*.58,u*.08,[110,200,190],1),mk(cols*.58,hs*.95,u*.09,[120,220,200],3)];
   U=u;
 }
 function drawJelly(j,t){
-  const k=j.k,w=1-.2*k,r=j.s,[R,G,B]=j.col,ca=Math.cos(j.ang),sa=Math.sin(j.ang),lx=j.vx*ca+j.vy*sa,ly=-j.vx*sa+j.vy*ca,sp=Math.min(1.5,Math.hypot(j.vx,j.vy)/(j.s*.6));
+  const k=j.k,w=1-.04*k,r=j.s,[R,G,B]=j.col,ca=Math.cos(j.ang),sa=Math.sin(j.ang),lx=j.vx*ca+j.vy*sa,ly=-j.vx*sa+j.vy*ca,sp=Math.min(1.5,Math.hypot(j.vx,j.vy)/(j.s*.6));
   o.save();o.translate(j.x,j.y);o.rotate(j.ang);
   // tentacles
   o.lineCap='round';
@@ -231,12 +231,14 @@ function drawJelly(j,t){
     gr.addColorStop(0,`rgba(${R+(255-R)*k2|0},${G+(255-G)*k2|0},${B+(255-B)*k2|0},${al})`);gr.addColorStop(1,`rgba(${R},${G},${B},${al*.4})`);
     o.strokeStyle=gr;o.lineWidth=(.9+.8*c)*q;o.stroke();
   }
-  // bell
-  o.beginPath();o.ellipse(0,0,r*1.1*w,r*1.0*(1+.1*k),0,Math.PI,0);
-  o.closePath();
-  const g=o.createRadialGradient(0,-r*.2,r*.1,0,0,r);
-  g.addColorStop(0,`rgba(${R},${G},${B},.35)`);g.addColorStop(.8,`rgba(${R},${G},${B},.7)`);g.addColorStop(1,`rgba(${R},${G},${B},1)`);
+  // bell: exact D shape (semicircle dome + flat base), bright rim, dimmer interior
+  const Rb=r*1.05*w;
+  o.beginPath();o.arc(0,0,Rb,Math.PI,0);o.closePath();
+  const g=o.createRadialGradient(0,-Rb*.2,Rb*.1,0,0,Rb);
+  g.addColorStop(0,`rgba(${R},${G},${B},.22)`);g.addColorStop(.8,`rgba(${R},${G},${B},.36)`);g.addColorStop(1,`rgba(${R},${G},${B},.5)`);
   o.fillStyle=g;o.fill();
+  o.lineJoin='round';o.lineWidth=Math.max(1.1,1.6*q);
+  o.strokeStyle=`rgba(${R+(255-R)*.45|0},${G+(255-G)*.45|0},${B+(255-B)*.45|0},1)`;o.stroke();
   o.restore();
 }
 function frame(ms){
