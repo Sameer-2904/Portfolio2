@@ -204,7 +204,7 @@ let CW=9,CH=12;const CHARS='0123456789ABCDEFXYZ#%&*+=:';
 let W,H,cols,rows,dpr,hs,U,jf=[];
 function mk(x,y,s,col,ph){return{x,y,s,col,ph,tilt:Math.sin(ph*2.3+1)*.55,T:2.8+(ph%3)*.5,vx:0,vy:0}}
 function resize(){
-  const oc=cols,oh=hs,ou=U,sm=innerWidth<600;CW=sm?6:9;CH=sm?8:12;
+  const oc=cols,oh=hs,ou=U,sm=innerWidth<600;CW=sm?5:7;CH=sm?7:9;
   dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;
   cv.width=W*dpr;cv.height=H*dpr;
   cols=Math.ceil(W/CW);rows=Math.ceil(H/CH);off.width=cols;off.height=rows;
@@ -223,8 +223,8 @@ function drawJelly(j,t){
   for(let i=0;i<NT;i++){
     const ox=(i/(NT-1)-.5)*r*2.1,y0=r*.03,len=r*(3.3+1*Math.sin(i*2.3+j.ph))*(1+.7*sp),sg=Math.sin(i*1.9+j.ph)>0?1:-1,cu=.8+.3*Math.sin(t*.8+i),e=Math.min(1,Math.abs(ox)/(r*1.1)),m=1+2.6*e*e;
     o.beginPath();
-    for(let k=0;k<=14;k++){
-      const f=k/14,x=ox*w*(1+.8*f*e)+(Math.sin(f*4.5+t*1.1+i*1.3)*r*.12*f+Math.sin(f*6-j.cph*6.283+i*.4)*r*.16*f*f-lx*.6*f*f+sg*cu*r*.7*f*f*f)*m+Math.sin(t*.9+i*1.7)*r*.5*f*f*e,y=y0+f*len-ly*.5*f*f-cu*r*.6*f*f*f*f;
+    for(let k=0;k<=22;k++){
+      const f=k/22,x=ox*w*(1+.8*f*e)+(Math.sin(f*8.5-t*2.8+i*.45+j.ph)*r*.29+Math.sin(f*14-t*4+i*.8)*r*.12)*Math.pow(f,1.1)*(1+1.2*e*e)+Math.sin(f*5.5-j.cph*6.283+i*.3)*r*.32*f*f+(-lx*.6*f*f+sg*cu*r*.3*f*f*f)*m+Math.sin(t*.9+i*1.7)*r*.5*f*f*e,y=y0+f*len-ly*.5*f*f-cu*r*.6*f*f*f*f;
       k?o.lineTo(x,y):o.moveTo(x,y);
     }
     const c=1-Math.min(1,Math.abs(ox)/(r*1.1)),al=.2+.65*c*c,k2=c*.55,gr=o.createLinearGradient(0,y0,0,y0+len);
@@ -232,7 +232,7 @@ function drawJelly(j,t){
     o.strokeStyle=gr;o.lineWidth=(.9+.8*c)*q;o.stroke();
   }
   // bell: exact D shape (semicircle dome + flat base), bright rim, dimmer interior
-  const Rb=r*1.05*w;
+  const Rb=r*1.05*w;j.Rb=Rb;
   o.beginPath();o.arc(0,0,Rb,Math.PI,0);o.closePath();
   const g=o.createRadialGradient(0,-Rb*.2,Rb*.1,0,0,Rb);
   g.addColorStop(0,`rgba(${R},${G},${B},.22)`);g.addColorStop(.8,`rgba(${R},${G},${B},.36)`);g.addColorStop(1,`rgba(${R},${G},${B},.5)`);
@@ -264,15 +264,33 @@ function frame(ms){
   const d=o.getImageData(0,0,cols,rows).data;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
-  ctx.font=`${CH-2}px ui-monospace,Menlo,Consolas,monospace`;ctx.textBaseline='top';
+  ctx.font=`${CH-1}px ui-monospace,Menlo,Consolas,monospace`;ctx.textBaseline='top';
+  const bells=jf.filter(j=>j.Rb&&t>=j.wake).map(j=>({x:j.x,y:j.y,c:Math.cos(j.ang),s:Math.sin(j.ang),R:j.Rb,a:j.ang,col:j.col})),GL=[];
+  ctx.globalCompositeOperation='lighter';
+  for(const b of bells){ // soft halo behind the head
+    ctx.save();ctx.translate(b.x*CW,b.y*CW);ctx.rotate(b.a);ctx.scale(CW,CW);
+    const hg=ctx.createRadialGradient(0,-b.R*.25,0,0,-b.R*.1,b.R*1.2);
+    hg.addColorStop(0,`rgba(${b.col[0]},${b.col[1]},${b.col[2]},.2)`);hg.addColorStop(1,`rgba(${b.col[0]},${b.col[1]},${b.col[2]},0)`);
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,b.R*1.15,Math.PI,0);ctx.closePath();ctx.fill();ctx.restore();
+  }
+  ctx.globalCompositeOperation='source-over';
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
     const i=(y*cols+x)*4,a=d[i+3];
     if(a<28)continue;
     const h=(x*73856093^y*19349663)>>>0,flick=((h+Math.floor(t*3))%17===0);
     const set=a>170?'S8X@%#':a>90?'tooSX%x':".:;'!|",ch=set[(h+(flick?Math.floor(t*8):0))%set.length];
     if(a>150){ctx.fillStyle=`rgba(${d[i]},${d[i+1]},${d[i+2]},.14)`;ctx.fillRect(x*CW,y*CH,CW-1,CH-1)}
-    ctx.fillStyle=`rgba(${d[i]},${d[i+1]},${d[i+2]},${Math.min(1,a/255*.95+.1)})`;
+    let cr=d[i],cg=d[i+1],cb=d[i+2],ca=Math.min(1,a/255*.95+.1),gv=0;
+    for(const b of bells){const dx=x+.5-b.x,dy=(y+.5)*CH/CW-b.y,lx=dx*b.c+dy*b.s,ly=-dx*b.s+dy*b.c;
+      if(ly<0){const q=(lx*lx+ly*ly)/(b.R*b.R);if(q<.8){gv=1-q;break}}}
+    if(gv){const mx=.25+.35*gv;cr+=(255-cr)*mx|0;cg+=(255-cg)*mx|0;cb+=(255-cb)*mx|0;ca=Math.min(1,ca+.25*gv);GL.push([ch,x*CW,y*CH,cr,cg,cb,gv])}
+    ctx.fillStyle=`rgba(${cr},${cg},${cb},${ca})`;
     ctx.fillText(ch,x*CW,y*CH);
+  }
+  if(GL.length){ // bloom: slightly larger, additive copy of the glowing head characters
+    ctx.globalCompositeOperation='lighter';ctx.font=`${CH+3}px ui-monospace,Menlo,Consolas,monospace`;
+    for(const g of GL){ctx.fillStyle=`rgba(${g[3]},${g[4]},${g[5]},${.22*g[6]})`;ctx.fillText(g[0],g[1]-1,g[2]-1)}
+    ctx.globalCompositeOperation='source-over';
   }
   requestAnimationFrame(frame);
 }
