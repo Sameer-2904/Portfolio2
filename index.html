@@ -70,6 +70,17 @@ body:not(.ready) .hero,body:not(.ready) .nav{opacity:0;pointer-events:none}
 }
 #jc{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none;mix-blend-mode:screen;opacity:.9}
 </style>
+<style>
+#fx-controls{position:fixed;top:calc(72px + env(safe-area-inset-top,0px));right:16px;z-index:5;display:grid;gap:6px;width:150px;padding:10px;font-size:.8rem;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px var(--sh2)}
+#fx-controls select,#fx-controls input{width:100%;box-sizing:border-box;cursor:pointer}
+#fx-controls select{padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--chip);color:var(--text)}
+#fx-controls div{display:grid;gap:4px}
+#fx-controls[hidden],#fx-controls [hidden]{display:none}
+#fx-btn{position:fixed;top:calc(68px + env(safe-area-inset-top,0px));right:16px;z-index:5;padding:9px 14px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:0 4px 14px var(--sh2)}
+#fx-btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+#fx-controls{top:calc(114px + env(safe-area-inset-top,0px))}
+#weather-layer{z-index:0;pointer-events:none}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -84,6 +95,17 @@ body:not(.ready) .hero,body:not(.ready) .nav{opacity:0;pointer-events:none}
 </defs></svg>
 <canvas id="c"></canvas>
 <canvas id="jc" aria-hidden="true"></canvas>
+<canvas id="weather-layer" aria-hidden="true"></canvas>
+<div id="fx-wrap" hidden>
+<button type="button" id="fx-btn" aria-expanded="false" aria-controls="fx-controls">Background effect</button>
+<aside id="fx-controls" aria-label="Animation settings" hidden>
+<label for="effect-select">Effect</label>
+<select id="effect-select"><option value="leaves">Leaves</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="sakura">Sakura</option><option value="bubbles">Bubbles</option><option value="confetti">Confetti</option><option value="fireflies">Fireflies</option><option value="none">Off</option></select>
+<div><label for="effect-speed">Speed <output id="speed-value">1.0x</output></label><input id="effect-speed" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+<div><label for="effect-qty">Quantity <output id="qty-value">100%</output></label><input id="effect-qty" type="range" min="10" max="300" step="10" value="100"></div>
+<div id="leaf-shape-control"><label for="leaf-shape">Leaf type</label><select id="leaf-shape"><option value="maple">Maple</option><option value="oak">Oak</option><option value="ginkgo">Ginkgo</option><option value="birch">Birch</option><option value="oval">Oval</option></select></div>
+</aside>
+</div>
 <button id="theme" role="switch" aria-checked="true" aria-label="Dark theme" title="Switch theme"><svg class="ti sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="#f7b23b"/><g stroke="#f7b23b" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M5.1 18.9l1.7-1.7M17.2 6.8l1.7-1.7"/></g></svg><svg class="ti moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.2a7.2 7.2 0 1 0 9.8 9.8 8.4 8.4 0 0 1-9.8-9.8z" fill="#f7b23b"/><path d="M18.2 3.4l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="#f7b23b"/></svg><span class="knob"></span></button>
 <div id="greet" aria-hidden="true"></div>
 <div class="hero"><p>Hey, I’m Sameer Singh <svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg></p><h1>Cyber Security</h1><div class="avatar" id="avatar"><svg viewBox="0 0 200 200" role="img" aria-label="Cyber sentinel robot whose glowing eyes follow your cursor"><defs><radialGradient id="disc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#1b2a4a"/><stop offset=".7" stop-color="#0d1526"/></radialGradient><radialGradient id="lens" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#0f1729"/><stop offset=".75" stop-color="#060a14"/></radialGradient><radialGradient id="halo"><stop offset="0" stop-color="#4cc9f0" stop-opacity=".55"/><stop offset="1" stop-color="#4cc9f0" stop-opacity="0"/></radialGradient><radialGradient id="pup"><stop offset="0" stop-color="#bff3ff"/><stop offset=".55" stop-color="#4cc9f0"/><stop offset="1" stop-color="#0b4e66"/></radialGradient><linearGradient id="cy" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4cc9f0"/><stop offset="1" stop-color="#bff3ff"/></linearGradient><clipPath id="lc1"><circle cx="76" cy="84" r="23"/></clipPath><clipPath id="lc2"><circle cx="124" cy="84" r="23"/></clipPath></defs><circle class="orbit" cx="100" cy="100" r="94" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="4 6" stroke-linecap="round"/><circle class="orbit2" cx="100" cy="100" r="84" fill="none" stroke="#9d7bff" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="3 7" stroke-linecap="round"/><g id="sent"><circle cx="100" cy="100" r="70" fill="url(#disc)" stroke="#4cc9f0" stroke-opacity=".6" stroke-width="2"/><circle cx="100" cy="100" r="76" fill="none" stroke="#4cc9f0" stroke-opacity=".08" stroke-width="6"/><circle cx="100" cy="100" r="82" fill="none" stroke="#4cc9f0" stroke-opacity=".05" stroke-width="8"/><circle class="eyew" cx="76" cy="84" r="24" fill="url(#lens)" stroke="#4cc9f0" stroke-opacity=".45"/><circle class="eyew" cx="124" cy="84" r="24" fill="url(#lens)" stroke="#4cc9f0" stroke-opacity=".45"/><g clip-path="url(#lc1)"><g class="pupil"><circle cx="76" cy="84" r="15" fill="url(#halo)"/><circle cx="76" cy="84" r="8.5" fill="url(#pup)"/></g></g><g clip-path="url(#lc2)"><g class="pupil"><circle cx="124" cy="84" r="15" fill="url(#halo)"/><circle cx="124" cy="84" r="8.5" fill="url(#pup)"/></g></g><rect class="bar" style="animation-delay:0.00s" x="69.5" y="136" width="6" height="10" rx="3" fill="url(#cy)"/><rect class="bar" style="animation-delay:0.12s" x="80.5" y="125" width="6" height="21" rx="3" fill="url(#cy)"/><rect class="bar" style="animation-delay:0.24s" x="91.5" y="132" width="6" height="14" rx="3" fill="url(#cy)"/><rect class="bar" style="animation-delay:0.36s" x="102.5" y="121" width="6" height="25" rx="3" fill="url(#cy)"/><rect class="bar" style="animation-delay:0.48s" x="113.5" y="130.5" width="6" height="15.5" rx="3" fill="url(#cy)"/><rect class="bar" style="animation-delay:0.60s" x="124.5" y="137" width="6" height="9" rx="3" fill="url(#cy)"/></g></svg></div></div>
@@ -305,6 +327,99 @@ addEventListener('resize',resize);
 function sync(){vis=document.documentElement.dataset.theme==='dark';cv.style.display=vis?'block':'none'}
 new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 sync();on=true;frame.l=0;resize();launch();requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(function(){
+const $=q=>document.querySelector(q),root=document.documentElement;
+const cv=$('#weather-layer'),x=cv.getContext('2d'),box=$('#fx-wrap'),effect=$('#effect-select'),shape=$('#leaf-shape'),shapeBox=$('#leaf-shape-control'),speed=$('#effect-speed'),out=$('#speed-value');
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
+/* leaf outlines in a -50..50 box, stem at the bottom */
+const half=pts=>{const p=new Path2D();p.moveTo(0,-48);pts.forEach(q=>p.lineTo(q[0],q[1]));pts.slice().reverse().forEach(q=>p.lineTo(-q[0],q[1]));p.closePath();return p};
+const SHAPES={
+ maple:half([[9,-28],[20,-34],[18,-12],[42,-24],[37,-8],[48,-2],[24,14],[29,26],[5,21],[0,28]]),
+ oak:new Path2D('M0 -48C16 -46 8 -30 24 -28C36 -24 18 -12 32 -6C44 2 22 8 28 18C30 30 10 24 0 36C-10 24 -30 30 -28 18C-22 8 -44 2 -32 -6C-18 -12 -36 -24 -24 -28C-8 -30 -16 -46 0 -48Z'),
+ ginkgo:new Path2D('M0 30C-14 8 -52 4 -40 -24C-30 -42 -10 -42 -2 -22L0 -16L2 -22C10 -42 30 -42 40 -24C52 4 14 8 0 30Z'),
+ birch:new Path2D('M0 -48C10 -30 38 -14 30 10C24 28 8 32 0 34C-8 32 -24 28 -30 10C-38 -14 -10 -30 0 -48Z'),
+ oval:new Path2D('M0 -46C38 -30 38 18 0 36C-38 18 -38 -30 0 -46Z')};
+const COLORS=[['#ff9f1c','#d9480f'],['#f25c54','#a4161a'],['#ffca3a','#e8890c'],['#c9751f','#7f4f24'],['#b5c933','#6a8d1f']];
+/* each leaf is drawn once to a sprite, so frames stay cheap */
+let sprites=[];
+function makeSprites(){sprites=COLORS.map(([a,b])=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ g.translate(64,62);g.scale(1.15,1.15);const f=g.createLinearGradient(-30,-40,30,35);f.addColorStop(0,a);f.addColorStop(1,b);
+ g.fillStyle=f;g.fill(SHAPES[shape.value]);
+ g.strokeStyle='rgba(80,35,0,.5)';g.lineCap='round';g.lineWidth=2.5;g.beginPath();g.moveTo(0,48);g.quadraticCurveTo(3,15,0,-32);
+ g.lineWidth=1.6;for(const y of[14,0,-14]){g.moveTo(1,y);g.lineTo(18,y-12);g.moveTo(1,y);g.lineTo(-18,y-12)}g.stroke();return c})}
+let W,H,P=[],id=0,last=0,T=0,fade=0;
+function make(type){
+ const z=R(.35,1),p={type,z,x:R(-60,W+60),y:R(-H,H),ph:R(0,TAU)};
+ if(type==='sakura')Object.assign(p,{s:6+z*9,vy:25+z*45,rot:R(0,TAU),vr:R(-1,1),c:['#ff8fb1','#f76c9c','#ffa6c1'][Math.random()*3|0]});
+ else if(type==='bubbles')Object.assign(p,{s:5+z*20,vy:-(20+z*50),y:R(0,H),hue:R(180,320)});
+ else if(type==='confetti')Object.assign(p,{s:5+z*7,vy:60+z*110,rot:R(0,TAU),vr:R(-3,3),c:['#e63946','#1d7cf2','#2a9d55','#f4a200','#8a3ffc'][Math.random()*5|0]});
+ else if(type==='fireflies')Object.assign(p,{s:2+z*2.5,vy:-(5+z*12),y:R(0,H),hue:R(32,48)});
+ else if(type==='leaves')Object.assign(p,{s:18+z*30,vy:30+z*55,rot:R(0,TAU),vr:R(-.7,.7),flip:R(1,2.4),sp:sprites[Math.random()*sprites.length|0]});
+ else if(type==='rain')Object.assign(p,{s:10+z*18,vy:500+z*550,w:.7+z*1.3});
+ else Object.assign(p,{s:1.5+z*4,vy:20+z*55,rot:R(0,TAU),vr:R(-.5,.5)});
+ return p}
+function draw(p){
+ if(p.type==='sakura'){const s=p.s;x.save();x.globalAlpha=fade*(.5+.5*p.z);x.translate(p.x,p.y);x.rotate(p.rot);x.scale(1,.35+.65*Math.abs(Math.cos(p.ph)));x.fillStyle=p.c;
+  x.beginPath();x.moveTo(0,s);x.bezierCurveTo(-s*1.3,0,-s*.7,-s*1.2,0,-s*.6);x.bezierCurveTo(s*.7,-s*1.2,s*1.3,0,0,s);x.fill();x.restore()}
+ else if(p.type==='bubbles'){x.globalAlpha=fade*(.35+.5*p.z);x.lineWidth=1.5;x.strokeStyle=`hsl(${p.hue},70%,50%)`;x.fillStyle=`hsla(${p.hue},80%,60%,.12)`;
+  x.beginPath();x.arc(p.x,p.y,p.s,0,TAU);x.fill();x.stroke();x.beginPath();x.arc(p.x,p.y,p.s*.65,3.5,4.5);x.stroke()}
+ else if(p.type==='confetti'){x.save();x.globalAlpha=fade*(.55+.45*p.z);x.translate(p.x,p.y);x.rotate(p.rot);x.scale(1,Math.cos(p.ph*2.5));x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s,p.s,p.s*1.8);x.restore()}
+ else if(p.type==='fireflies'){const g=.5+.5*Math.sin(p.ph*2);x.fillStyle=`hsl(${p.hue},95%,48%)`;
+  x.globalAlpha=fade*.18*g;x.beginPath();x.arc(p.x,p.y,p.s*4,0,TAU);x.fill();x.globalAlpha=fade*(.35+.65*g);x.beginPath();x.arc(p.x,p.y,p.s,0,TAU);x.fill()}
+ else if(p.type==='leaves'){x.save();x.globalAlpha=fade*(.45+.55*p.z);x.translate(p.x,p.y);x.rotate(p.rot+Math.sin(p.ph)*.5);
+  const f=Math.cos(p.ph*p.flip*.6);x.scale(Math.sign(f||1)*Math.max(.12,Math.abs(f)),1);x.drawImage(p.sp,-p.s/2,-p.s/2,p.s,p.s);x.restore()}
+ else if(p.type==='rain'){x.globalAlpha=fade*(.3+.6*p.z);x.strokeStyle='#1d5fa8';x.lineWidth=p.w;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.s*.14,p.y-p.s);x.stroke()}
+ else{x.globalAlpha=fade*(.4+.6*p.z);x.strokeStyle=x.fillStyle=p.z>.7?'#3f86cc':'#7db4ea';
+  if(p.z<.75){x.beginPath();x.arc(p.x,p.y,p.s*.55,0,TAU);x.fill();return}
+  x.lineWidth=1.2;x.beginPath();for(let i=0;i<3;i++){const a=p.rot+i*TAU/6,dx=Math.cos(a)*p.s*1.3,dy=Math.sin(a)*p.s*1.3;x.moveTo(p.x-dx,p.y-dy);x.lineTo(p.x+dx,p.y+dy)}x.stroke()}}
+function frame(now){
+ const dt=Math.min(.033,(now-last)/1000),k=dt*speed.value;last=now;T+=k;fade=Math.min(1,fade+dt*1.2);
+ const wind=Math.sin(T*.35)*.6+Math.sin(T*.13+2)*.4;
+ x.clearRect(0,0,W,H);x.lineCap='round';
+ for(const p of P){
+  p.ph+=k*1.5;p.y+=p.vy*k;
+  if(p.type==='rain')p.x+=p.vy*.14*k;
+  else{p.rot+=p.vr*k;p.x+=(wind*45*p.z+Math.sin(p.ph)*(p.type==='leaves'?35:16))*k}
+  if(p.y>H+50){p.y=-50;p.x=R(-60,W+60)}else if(p.vy<0&&p.y<-50){p.y=H+50;p.x=R(-60,W+60)}
+  if(p.x>W+60)p.x=-60;else if(p.x<-60)p.x=W+60;
+  draw(p)}
+ x.globalAlpha=1;id=requestAnimationFrame(frame)}
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
+function show(){
+ cancelAnimationFrame(id);x.clearRect(0,0,W,H);
+ const light=root.dataset.theme!=='dark',t=effect.value;
+ box.hidden=!light;shapeBox.hidden=t!=='leaves';
+ if(!light||still.matches||t==='none')return;
+ makeSprites();
+ P=[];setQty();
+ fade=0;last=performance.now();id=requestAnimationFrame(frame)}
+const qty=$('#effect-qty'),qtyOut=$('#qty-value');
+function setQty(){
+ const t=effect.value;qtyOut.textContent=qty.value+'%';
+ if(t==='none')return;
+ const n=Math.max(1,Math.round({leaves:22,rain:120,snow:85,sakura:35,bubbles:24,confetti:55,fireflies:30}[t]*Math.min(1,Math.max(.45,W/1200))*qty.value/100));
+ while(P.length<n)P.push(make(t));
+ while(P.length>n)P.splice(Math.random()*P.length|0,1);
+ P.sort((a,b)=>a.z-b.z)}
+qty.addEventListener('input',()=>{if(root.dataset.theme!=='dark'&&!still.matches)setQty();else qtyOut.textContent=qty.value+'%'});
+effect.addEventListener('change',show);shape.addEventListener('change',show);
+speed.addEventListener('input',()=>out.textContent=Number(speed.value).toFixed(1)+'x');
+addEventListener('resize',resize);
+new MutationObserver(show).observe(root,{attributes:true,attributeFilter:['data-theme']});
+resize();show();
+})();
+</script>
+<script>
+(function(){
+const b=document.getElementById('fx-btn'),m=document.getElementById('fx-controls');
+const set=open=>{m.hidden=!open;b.setAttribute('aria-expanded',open)};
+b.addEventListener('click',()=>set(m.hidden));
+addEventListener('pointerdown',e=>{if(!e.target.closest('#fx-wrap'))set(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});
 })();
 </script>
 </body>
