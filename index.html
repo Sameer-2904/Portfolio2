@@ -100,7 +100,7 @@ body:not(.ready) .hero,body:not(.ready) .nav{opacity:0;pointer-events:none}
 <button type="button" id="fx-btn" aria-expanded="false" aria-controls="fx-controls">Background effect</button>
 <aside id="fx-controls" aria-label="Animation settings" hidden>
 <label for="effect-select">Effect</label>
-<select id="effect-select"><option value="leaves">Leaves</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="sakura">Sakura</option><option value="bubbles">Bubbles</option><option value="confetti">Confetti</option><option value="fireflies">Fireflies</option><option value="none">Off</option></select>
+<select id="effect-select"><option value="auto" selected>Auto (date)</option><option value="leaves">Leaves</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="sakura">Sakura</option><option value="bubbles">Bubbles</option><option value="confetti">Confetti</option><option value="fireflies">Fireflies</option><option value="none">Off</option></select>
 <div><label for="effect-speed">Speed <output id="speed-value">1.0x</output></label><input id="effect-speed" type="range" min="0.5" max="2" step="0.1" value="1"></div>
 <div><label for="effect-qty">Quantity <output id="qty-value">100%</output></label><input id="effect-qty" type="range" min="10" max="300" step="10" value="100"></div>
 <div id="leaf-shape-control"><label for="leaf-shape">Leaf type</label><select id="leaf-shape"><option value="maple">Maple</option><option value="oak">Oak</option><option value="ginkgo">Ginkgo</option><option value="birch">Birch</option><option value="oval">Oval</option></select></div>
@@ -333,6 +333,11 @@ sync();on=true;frame.l=0;resize();launch();requestAnimationFrame(frame);
 (function(){
 const $=q=>document.querySelector(q),root=document.documentElement;
 const cv=$('#weather-layer'),x=cv.getContext('2d'),box=$('#fx-wrap'),effect=$('#effect-select'),shape=$('#leaf-shape'),shapeBox=$('#leaf-shape-control'),speed=$('#effect-speed'),out=$('#speed-value');
+/* calendar -> effect. month: 1 = January */
+const MONTHS=['snow','confetti','confetti','fireflies','fireflies','bubbles','rain','rain','rain','leaves','leaves','snow'];
+const PARTY=['1-1','26-1','15-8','31-12']; /* day-month: confetti */
+const current=()=>{if(effect.value!=='auto')return effect.value;const d=new Date();
+ return PARTY.includes(d.getDate()+'-'+(d.getMonth()+1))?'confetti':MONTHS[d.getMonth()]};
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 /* leaf outlines in a -50..50 box, stem at the bottom */
@@ -391,7 +396,7 @@ function frame(now){
 function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
 function show(){
  cancelAnimationFrame(id);x.clearRect(0,0,W,H);
- const light=root.dataset.theme!=='dark',t=effect.value;
+ const light=root.dataset.theme!=='dark',t=current();
  box.hidden=!light;shapeBox.hidden=t!=='leaves';
  if(!light||still.matches||t==='none')return;
  makeSprites();
@@ -399,7 +404,7 @@ function show(){
  fade=0;last=performance.now();id=requestAnimationFrame(frame)}
 const qty=$('#effect-qty'),qtyOut=$('#qty-value');
 function setQty(){
- const t=effect.value;qtyOut.textContent=qty.value+'%';
+ const t=current();qtyOut.textContent=qty.value+'%';
  if(t==='none')return;
  const n=Math.max(1,Math.round({leaves:22,rain:120,snow:85,sakura:35,bubbles:24,confetti:55,fireflies:30}[t]*Math.min(1,Math.max(.45,W/1200))*qty.value/100));
  while(P.length<n)P.push(make(t));
@@ -409,6 +414,7 @@ qty.addEventListener('input',()=>{if(root.dataset.theme!=='dark'&&!still.matches
 effect.addEventListener('change',show);shape.addEventListener('change',show);
 speed.addEventListener('input',()=>out.textContent=Number(speed.value).toFixed(1)+'x');
 addEventListener('resize',resize);
+let shown=current();setInterval(()=>{const t=current();if(t!==shown){shown=t;show()}},60000);
 new MutationObserver(show).observe(root,{attributes:true,attributeFilter:['data-theme']});
 resize();show();
 })();
