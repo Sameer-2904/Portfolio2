@@ -385,9 +385,10 @@ function draw(p){
   x.lineWidth=1.2;x.beginPath();for(let i=0;i<3;i++){const a=p.rot+i*TAU/6,dx=Math.cos(a)*p.s*1.3,dy=Math.sin(a)*p.s*1.3;x.moveTo(p.x-dx,p.y-dy);x.lineTo(p.x+dx,p.y+dy)}x.stroke()}}
 
 /* ---- snow extras: piles on the name + buttons, physical cursor snowball ---- */
-const TARGETS='.hero p,.hero h1,.nav button,#theme,#fx-btn',MAXH=14,MAXR=34;
+const TARGETS='.hero p,.hero h1,.nav button,#theme,#fx-btn',MAXH=14,MAXR=30;
 let mode='',piles=new WeakMap(),surf=[],nowT=0;
-const ptr={x:-999,y:-999,on:false,t:0,vx:0,vy:0,sp:0},ball={r:0,x:0,y:0,vx:0,vy:0,held:false,roll:0,rest:0,i:0,riding:false,cool:0},bits=[];
+const ptr={x:-999,y:-999,on:false,t:0,vx:0,vy:0,sp:0},balls=[],bits=[];
+let pushed=null,cool=0;
 addEventListener('pointermove',e=>{
  const t=performance.now(),d=Math.max(8,t-ptr.t)/1000;
  if(ptr.on){ptr.vx+=((e.clientX-ptr.x)/d-ptr.vx)*.35;ptr.vy+=((e.clientY-ptr.y)/d-ptr.vy)*.35}
@@ -399,23 +400,18 @@ function track(dt){
  ptr.sp=ptr.on?Math.hypot(ptr.vx,ptr.vy):0}
 function refresh(){
  surf=[];
+ const pan=document.querySelector('.panel.on'),pr=pan&&pan.getBoundingClientRect();
  for(const el of document.querySelectorAll(TARGETS)){
   const box=el.closest('.hero,.nav,#fx-wrap');
   if(box&&+getComputedStyle(box).opacity<.6)continue;
   const text=el.matches('.hero p,.hero h1');let r;
   if(text){const g=document.createRange();g.selectNodeContents(el);r=g.getBoundingClientRect()}else r=el.getBoundingClientRect();
   if(r.width<10||r.height<10||r.bottom<0||r.top>H)continue;
+  if(pr&&r.right>pr.left&&r.left<pr.right&&r.bottom>pr.top&&r.top<pr.bottom)continue;
   const fs=text?parseFloat(getComputedStyle(el).fontSize):0,n=Math.max(4,Math.floor(r.width/4));
   let pl=piles.get(el);if(!pl||pl.c.length!==n){pl={c:new Float32Array(n),items:[],wet:0};piles.set(el,pl)}
   surf.push({pl,c:pl.c,items:pl.items,n,x:r.left,w:r.width,y:r.top+(text?fs*(el.tagName==='H1'?.3:.27):2),b:r.bottom-(text?fs*.15:2)})}}
 function add(s,i,v){for(let d=-1;d<=1;d++){const j=i+d;if(j>=0&&j<s.n)s.c[j]=Math.min(MAXH,s.c[j]+v*(d?.5:1))}}
-function pileTop(px,r){
- for(const s of surf)if(px>s.x-r*.2&&px<s.x+s.w+r*.2){
-  const i=Math.max(0,Math.min(s.n-1,((px-s.x)/s.w*s.n)|0));return s.y-s.c[i]}
- return null}
-function grow(v){
- if(ball.r===0){ball.x=ptr.x;ball.y=ptr.y;ball.vx=ball.vy=0;ball.held=true;ball.riding=false;ball.rest=0;const t=pileTop(ball.x,4);if(t!==null&&Math.abs(ball.y-t)<40)ball.y=t-4}
- ball.r=Math.min(MAXR,Math.max(ball.r,4)+v)}
 const LITTER={leaves:1,sakura:1,confetti:1};
 function respawn(p){p.y=-50;p.x=R(-60,W+60)}
 function pop(p){bits.push({kind:'ring',x:p.x,y:p.y,vx:0,vy:0,g:0,s:p.s,hue:p.hue,l:.35});p.y=H+50;p.x=R(-60,W+60)}
@@ -444,25 +440,76 @@ function interact(p,py,dt){
     respawn(p);return}}}
  if(ptr.on){
   const dx=p.x-ptr.x,dy=p.y-ptr.y,d=Math.hypot(dx,dy)||1;
-  if(ptr.sp>80&&d<70){const f=1-d/70;p.x+=ptr.vx*dt*f*.9;p.y+=ptr.vy*dt*f*.5;
-   if(t==='snow'&&d<26&&ptr.sp>140&&(ball.r===0||ball.held)){grow(.7);respawn(p)}}
+  if(ptr.sp>80&&d<70){const f=1-d/70;p.x+=ptr.vx*dt*f*.9;p.y+=ptr.vy*dt*f*.5;}
   if(t==='bubbles'&&d<p.s+10)pop(p);
   else if(t==='fireflies'&&d<90){const f=(1-d/90)*(ptr.sp>40?1:.4);p.x+=dx/d*260*f*dt;p.y+=dy/d*260*f*dt}}}
-function splat(px,py,r){
- for(let i=0,n=8+r*.7|0;i<n;i++)bits.push({x:px,y:py,vx:R(-170,170),vy:-R(80,300),l:R(.7,1.1),s:R(1.5,3.5)});
- ball.r=0;ball.held=false}
+/* snowballs: made only on top of a pile, rolled along it, dropped at its edge */
+const col=(s,px)=>Math.max(0,Math.min(s.n-1,((px-s.x)/s.w*s.n)|0));
+function splat(b,py){
+ for(let i=0,n=10+b.r*1.1|0;i<n;i++)bits.push({x:b.x+R(-b.r,b.r)*.5,y:py-R(0,b.r),vx:R(-150,150)+b.vx*.3,vy:-R(60,260),l:R(.6,1.1),s:R(1.5,2+b.r*.18)})}
+function crumb(px,py,dir){bits.push({x:px,y:py,vx:dir*R(20,110),vy:-R(30,120),l:R(.35,.7),s:R(1,2.6)})}
+function startBall(){
+ if(cool>0||!ptr.on||ptr.sp<60)return;
+ for(const s of surf){
+  if(ptr.x<s.x||ptr.x>s.x+s.w||ptr.y<s.y-55||ptr.y>s.y+35)continue;
+  let b=balls.find(b=>b.pl===s.pl&&Math.abs(b.x-ptr.x)<b.r+30);
+  if(!b){
+   if(s.c[col(s,ptr.x)]<1.5)continue;
+   b={pl:s.pl,x:ptr.x,y:s.y-s.c[col(s,ptr.x)],r:3,vx:0,vy:0,roll:0,rest:0,sh:[...Array(14)].map(()=>R(.9,1.08))};
+   balls.push(b)}
+  pushed=b;return}}
+/* returns false once the ball is gone */
+function stepBall(b,dt){
+ if(b.pl){
+  const s=surf.find(s=>s.pl===b.pl);
+  if(!s)return false;
+  const push=b===pushed&&ptr.on&&ptr.y>s.y-90&&ptr.y<s.y+70,px=b.x;
+  if(push){b.x+=(ptr.x-b.x)*Math.min(1,dt*18);b.vx=(b.x-px)/dt}
+  else{if(b===pushed)pushed=null;b.vx*=Math.pow(.12,dt);b.x+=b.vx*dt}
+  b.roll+=(b.x-px)/b.r;
+  if(b.x<s.x||b.x>s.x+s.w){ /* pile ended: fall now, keeping its speed */
+   const d=b.x<s.x?-1:1;b.pl=null;b.vx=d*Math.max(60,Math.min(420,Math.abs(b.vx)*.7));b.vy=0;
+   if(b===pushed){pushed=null;cool=.25}
+   return true}
+  /* pick up the snow it rolls over */
+  let got=0;const moved=Math.abs(b.x-px);
+  if(moved>.2)for(let i=col(s,b.x-b.r*.6),e=col(s,b.x+b.r*.6);i<=e;i++){const t=s.c[i]*Math.min(1,moved/8);s.c[i]-=t;got+=t}
+  if(got){b.r=Math.min(MAXR,Math.sqrt(b.r*b.r+got*2.2));if(Math.random()<got*.12)crumb(b.x+Math.sign(b.vx)*b.r*.7,s.y-2,Math.sign(b.vx))}
+  const ahead=s.c[col(s,b.x+Math.sign(b.vx)*b.r*.5)],ty=s.y-ahead*.5-b.r*.92;
+  b.y+=(ty-b.y)*Math.min(1,dt*22);
+  if(Math.abs(b.vx)<12&&b!==pushed){b.rest+=dt;if(b.rest>2.5){b.r-=dt*9;add(s,col(s,b.x),dt*b.r*.7)}}else b.rest=0;
+  return b.r>2}
+ const prev=b.y+b.r;
+ b.vy+=1800*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.roll+=b.vx*dt/b.r;
+ if(b.x<b.r||b.x>W-b.r){b.x=Math.max(b.r,Math.min(W-b.r,b.x));b.vx*=-.4}
+ for(const s of surf){
+  const i=col(s,b.x),top=s.y-s.c[i];
+  if(b.x>s.x&&b.x<s.x+s.w&&prev<=top+4&&b.y+b.r>=top){
+   if(b.vy>420){add(s,i,b.r*.35);splat(b,top);return false}
+   b.pl=s.pl;b.y=top-b.r*.92;b.vy=0;return true}}
+ if(b.y+b.r>=H-3){splat(b,H-3);return false}
+ return true}
+function drawBall(b){
+ const {x:bx,y:by,r,sh}=b;u.globalAlpha=fade;
+ if(b.pl){u.fillStyle='rgba(60,110,170,.18)';u.beginPath();u.ellipse(bx+r*.12,by+r*.92,r*.85,r*.18,0,0,TAU);u.fill()}
+ u.beginPath();
+ for(let i=0;i<=sh.length;i++){
+  const k=i%sh.length,a=b.roll+k*TAU/sh.length,m=b.roll+(i-.5)*TAU/sh.length,q=sh[(i+sh.length-1)%sh.length];
+  if(i)u.quadraticCurveTo(bx+Math.cos(m)*r*(sh[k]+q)*.53,by+Math.sin(m)*r*(sh[k]+q)*.53,bx+Math.cos(a)*r*sh[k],by+Math.sin(a)*r*sh[k]);
+  else u.moveTo(bx+Math.cos(a)*r*sh[k],by+Math.sin(a)*r*sh[k])}
+ const g=u.createRadialGradient(bx-r*.4,by-r*.45,r*.1,bx,by,r*1.15);
+ g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#eaf4ff');g.addColorStop(1,'#b4d1f0');
+ u.fillStyle=g;u.strokeStyle='rgba(95,150,210,.7)';u.lineWidth=1.1;u.fill();u.stroke();
+ for(let i=0;i<9;i++){const a=b.roll+i*2.4,d=r*(.22+(i*.37)%.6);
+  u.fillStyle=i%3?'rgba(120,170,225,.3)':'#fff';u.beginPath();u.arc(bx+Math.cos(a)*d,by+Math.sin(a)*d,r*(.05+(i%3)*.03),0,TAU);u.fill()}}
 function extras(dt,now){
  const hot=ptr.on&&ptr.sp>100;
  for(const s of surf){
   const c=s.c;let top=0;
   for(let i=1;i<s.n-1;i++){c[i]+=((c[i-1]+c[i+1])/2-c[i])*.04;if(c[i]>top)top=c[i]}
   if(mode==='snow'){
-   /* cursor plows the pile: clumps fly off, some gets packed into the ball */
-   if(hot)for(let i=0;i<s.n;i++){
-    if(c[i]>.5&&Math.abs(s.x+(i+.5)/s.n*s.w-ptr.x)<28&&Math.abs(ptr.y-(s.y-c[i]))<44){
-     const t=c[i]*.5;c[i]-=t;
-     if(Math.random()<.5)bits.push({x:s.x+(i+.5)/s.n*s.w,y:s.y-c[i],vx:ptr.vx*.3+R(-70,70),vy:-R(40,170),l:R(.6,1),s:R(1.5,3)});
-     if(ball.r===0||ball.held)grow(t*.25)}}
+   /* snow settles steadily, a little uneven, so there is always a pile to roll */
+   for(let i=0;i<s.n;i++)if(c[i]<9)c[i]+=dt*(.35+Math.random()*.7);
    if(top>.4){
     x.globalAlpha=fade;x.beginPath();x.moveTo(s.x+4,s.y+3);
     for(let i=0;i<s.n;i++){const e=Math.min(1,(i+1)/4,(s.n-i)/4);x.lineTo(s.x+(i+.5)/s.n*s.w,s.y-c[i]*e)}
@@ -481,45 +528,15 @@ function extras(dt,now){
    if(hot&&Math.abs(ptr.x-(s.x+s.w/2))<s.w/2+20&&Math.abs(ptr.y-s.y)<40&&Math.random()<.5)
     bits.push({kind:'drop',x:ptr.x+R(-20,20),y:s.y,vx:ptr.vx*.25+R(-80,80),vy:-R(120,260),l:R(.4,.7),s:R(1.2,2.4),g:900});
    if(s.pl.wet>.02){x.globalAlpha=fade*Math.min(1,s.pl.wet);x.strokeStyle='#3f86cc';x.lineWidth=1.6;x.beginPath();x.moveTo(s.x+4,s.y+1);x.lineTo(s.x+s.w-4,s.y+1);x.stroke()}}}
- /* snowball physics */
- if(ball.r>0){
-  const r=ball.r;
-  if(ball.held&&(!ptr.on||ptr.sp<45))ball.held=false;   /* cursor slowed down: let go */
-  {
-   ball.cool-=dt;
-   /* flick it with the cursor */
-   if(!ball.held&&ball.cool<=0&&ptr.on&&ptr.sp>120&&Math.hypot(ptr.x-ball.x,ptr.y-ball.y)<r+14){ball.vx=ptr.vx*.8;ball.vy=Math.min(ball.vy,ptr.vy*.5-120)}
-   const prevBot=ball.y+r;
-   /* the cursor only moves the ball sideways; up/down is plain gravity + the snow underneath */
-   if(ball.held){const nx=ball.x+(ptr.x-ball.x)*Math.min(1,dt*14);ball.vx=(nx-ball.x)/dt;ball.x=nx;ball.roll+=ball.vx*dt/r}
-   else{ball.x+=ball.vx*dt;ball.vx*=Math.pow(.5,dt)}
-   ball.vy+=1800*dt;ball.y+=ball.vy*dt;
-   let sup=null,top=0;
-   if(ball.vy>=0)for(const s of surf){
-    if(ball.x>s.x&&ball.x<s.x+s.w){
-     const i=Math.max(0,Math.min(s.n-1,((ball.x-s.x)/s.w*s.n)|0)),t=s.y-s.c[i];
-     if(prevBot<=t+4&&ball.y+r>=t){sup=s;top=t;ball.i=i;break}}}
-   if(!sup&&ball.vy>=0&&ball.y+r>=H-4){sup={floor:true};top=H-4}
-   if(ball.held&&ball.riding&&!sup){ball.held=false;ball.riding=false;ball.cool=.6}   /* snow area ended: drop */
-   if(sup){
-    const v=ball.vy;
-    if(v>650&&r>9){if(!sup.floor)add(sup,ball.i,r*.35);splat(ball.x,top,r)}   /* hard hit: it smashes */
-    else{
-     if(ball.held)ball.riding=!sup.floor;
-     ball.y=top-r;ball.vy=v>140?-v*.32:0;ball.vx*=Math.pow(.25,dt);ball.roll+=ball.vx*dt/r;
-     if(!sup.floor&&Math.abs(ball.vx)>60)for(let j=ball.i-2;j<=ball.i+2;j++)if(j>=0&&j<sup.n&&sup.c[j]>.3){const t=Math.min(sup.c[j],.5);sup.c[j]-=t;ball.r=Math.min(MAXR,ball.r+t*.08)}
-     if(Math.abs(ball.vx)<14&&ball.vy===0){ball.rest+=dt;
-      if(ball.rest>1.6){ball.r-=dt*10;if(!sup.floor)add(sup,ball.i,dt*r*.8);if(ball.r<2)ball.r=0}}
-     else ball.rest=0}}
-   else ball.rest=0;
-   if(ball.x<ball.r){ball.x=ball.r;ball.vx*=-.4}else if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx*=-.4}}}
+
+ if(mode==='snow'){
+  cool-=dt;
+  if(!ptr.on)pushed=null;
+  else if(!pushed||Math.abs(ptr.y-pushed.y)>90)startBall();
+  for(let i=balls.length;i--;)if(!stepBall(balls[i],dt)){if(balls[i]===pushed)pushed=null;balls.splice(i,1)}
+  while(balls.length>6)balls.shift()}
  u.clearRect(0,0,W,H);
- if(ball.r>0){
-  const {x:bx,y:by,r}=ball;u.globalAlpha=fade;
-  const g=u.createRadialGradient(bx-r*.35,by-r*.35,r*.1,bx,by,r);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#cfe3f8');
-  u.fillStyle=g;u.strokeStyle='#7fb0e3';u.lineWidth=1.5;u.beginPath();u.arc(bx,by,r,0,TAU);u.fill();u.stroke();
-  u.fillStyle='rgba(127,176,227,.55)';
-  for(let i=0;i<3;i++){const a=ball.roll+i*2.1,d=r*.55;u.beginPath();u.arc(bx+Math.cos(a)*d,by+Math.sin(a)*d,r*.13,0,TAU);u.fill()}}
+ balls.forEach(drawBall);
  for(let i=bits.length;i--;){
   const b=bits[i];b.vy+=(b.g===undefined?800:b.g)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt;
   if(b.l<=0){bits.splice(i,1);continue}
@@ -529,7 +546,7 @@ function extras(dt,now){
   else{u.globalAlpha=Math.min(1,b.l*2)*fade;u.fillStyle='#e6f1ff';u.strokeStyle='#7fb0e3';u.lineWidth=1;u.beginPath();u.arc(b.x,b.y,b.s,0,TAU);u.fill();u.stroke()}}
  u.globalAlpha=1;x.globalAlpha=1}
 function frame(now){
- const dt=Math.min(.033,(now-last)/1000),k=dt*speed.value;last=now;T+=k;fade=Math.min(1,fade+dt*1.2);
+ const dt=Math.max(.001,Math.min(.033,(now-last)/1000)),k=dt*speed.value;last=now;T+=k;fade=Math.min(1,fade+dt*1.2);
  const wind=Math.sin(T*.35)*.6+Math.sin(T*.13+2)*.4;
  x.clearRect(0,0,W,H);x.lineCap='round';nowT=now;if(mode){track(dt);refresh()}
  for(const p of P){
@@ -540,14 +557,16 @@ function frame(now){
   if(p.y>H+50){p.y=-50;p.x=R(-60,W+60)}else if(p.vy<0&&p.y<-50){p.y=H+50;p.x=R(-60,W+60)}
   if(p.x>W+60)p.x=-60;else if(p.x<-60)p.x=W+60;
   draw(p)}
- x.globalAlpha=1;if(mode)extras(dt,now);id=requestAnimationFrame(frame)}
+ x.globalAlpha=1;if(mode)extras(dt,now);
+ const pan=document.querySelector('.panel.on');if(pan){const r=pan.getBoundingClientRect();x.clearRect(r.left,r.top,r.width,r.height)} /* keep the effect behind an open panel */
+ id=requestAnimationFrame(frame)}
 function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=bc.width=W*d;cv.height=bc.height=H*d;x.setTransform(d,0,0,d,0,0);u.setTransform(d,0,0,d,0,0)}
 function show(){
  cancelAnimationFrame(id);x.clearRect(0,0,W,H);u.clearRect(0,0,W,H);mode='';
  const light=root.dataset.theme!=='dark',t=current();
  box.hidden=!light;shapeBox.hidden=t!=='leaves';
  if(!light||still.matches||t==='none')return;
- mode=t;piles=new WeakMap();ball.r=0;ball.held=false;bits.length=0;cv.style.zIndex=4;
+ mode=t;piles=new WeakMap();balls.length=0;pushed=null;cool=0;bits.length=0;cv.style.zIndex=4;
  makeSprites();
  P=[];setQty();
  fade=0;last=performance.now();id=requestAnimationFrame(frame)}
